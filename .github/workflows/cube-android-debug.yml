@@ -1,0 +1,49 @@
+name: Cube Music - Android Debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cube-android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare Java 25 and Gradle
+        uses: ./.github/actions/prepare-ci-gradle
+        with:
+          cache-scope: cube-android-standard-debug
+          persist-configuration-cache: 'false'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          accept-android-sdk-licenses: true
+          packages: 'platform-tools;platforms;android-37'
+
+      - name: Build standard debug APK
+        run: ./gradlew --no-daemon :androidApp:assembleStandardDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cube-music-android-debug
+          path: androidApp/build/outputs/apk/standard/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
